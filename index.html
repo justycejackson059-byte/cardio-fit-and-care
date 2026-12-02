@@ -192,3 +192,16 @@
   </script>
 </body>
 </html>
+<!-- 1. Add inside your existing workout <form> above the submit button -->
+<label for="heart-rate">HEART RATE (BPM)</label>
+<input type="number" id="heart-rate" placeholder="e.g. 115" min="40" max="220" required>
+
+<!-- 2. Add right below your </form> for High Heart Rate / RPE Alerts -->
+<div id="safety-alert" style="display: none; background-color: #fee2e2; color: #991b1b; padding: 12px; border-radius: 8px; margin-top: 12px; font-weight: bold;">
+  ⚠️ High Exertion / Heart Rate Alert: Please pause your session, rest, and consult your care plan if symptoms occur.
+</div>
+
+<!-- 3. Add next to your existing "Reset Sample Data" button -->
+<button type="button" id="share-report-btn" style="margin-top: 10px; width: 100%; padding: 12px; background-color: #0284c7; color: white; border: none; border-radius: 8px; font-weight: bold;">
+  Share / Copy Summary for Doctor
+</button>
