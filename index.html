@@ -5,9 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="CardioFit & Care" />
   <meta name="theme-color" content="#0284c7" />
   <title>CardioFit & Care</title>
   <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" sizes="180x180" href="icon.png" />
   <style>
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     body { margin: 0; background: #e2e8f0; display: flex; justify-content: center; }
@@ -24,6 +26,10 @@
     button { width: 100%; margin-top: 14px; padding: 12px; background: #0284c7; color: #fff; border: none; border-radius: 8px; font-size: 0.95rem; font-weight: 600; cursor: pointer; }
     button:active { background: #0369a1; }
     .btn-clear { background: #e2e8f0; color: #334155; margin-top: 8px; padding: 8px; font-size: 0.8rem; }
+    .timer-row { display: flex; gap: 8px; margin-top: 10px; }
+    .timer-row button { margin-top: 0; padding: 8px; font-size: 0.82rem; }
+    .btn-pause { background: #64748b; }
+    .alert-box { display: none; background: #fee2e2; border: 1px solid #fca5a5; color: #991b1b; padding: 12px; border-radius: 8px; margin-top: 12px; font-size: 0.82rem; font-weight: 600; }
     .workout-item { border-bottom: 1px solid #e2e8f0; padding: 10px 0; display: flex; justify-content: space-between; align-items: center; font-size: 0.88rem; }
     .workout-item:last-child { border-bottom: none; }
     .badge { background: #e0f2fe; color: #0369a1; padding: 4px 8px; border-radius: 999px; font-weight: 700; font-size: 0.78rem; }
@@ -37,6 +43,18 @@
       <p>Low-Impact Exercise & RPE Tracking</p>
     </div>
 
+    <!-- Micro-Session Pacing Timer -->
+    <div class="card" style="text-align: center;">
+      <h2>Micro-Session Pacing Timer</h2>
+      <div id="timerDisplay" style="font-size: 2rem; font-weight: 700; color: #0284c7; margin: 4px 0;">05:00</div>
+      <div class="timer-row">
+        <button type="button" onclick="startMicroTimer(5)">5 Min</button>
+        <button type="button" onclick="startMicroTimer(10)">10 Min</button>
+        <button type="button" class="btn-pause" onclick="stopMicroTimer()">Pause</button>
+      </div>
+    </div>
+
+    <!-- Log Daily Activity -->
     <div class="card">
       <h2>Log Daily Activity</h2>
       <label for="exerciseType">Exercise Type</label>
@@ -49,7 +67,7 @@
       </select>
 
       <label for="duration">Duration (Minutes)</label>
-      <input type="number" id="duration" placeholder="e.g. 20" min="1" />
+      <input type="number" id="duration" placeholder="e.g. 10" min="1" />
 
       <div class="rpe-guide">
         <strong>RPE Scale Guide (1–10):</strong>
@@ -65,143 +83,22 @@
       <label for="rpe">Rating of Perceived Exertion (1–10)</label>
       <input type="number" id="rpe" placeholder="e.g. 4" min="1" max="10" />
 
-      <button onclick="logWorkout()">Log Workout Entry</button>
+      <label for="heartRate">Heart Rate (BPM) — Optional</label>
+      <input type="number" id="heartRate" placeholder="e.g. 110" min="40" max="220" />
+
+      <button type="button" onclick="logWorkout()">Log Workout Entry</button>
+
+      <!-- High Exertion / Heart Rate Safety Alert -->
+      <div id="safetyAlert" class="alert-box">
+        ⚠️ High Exertion / Heart Rate Alert: Your logged RPE (7+) or Heart Rate (>130 BPM) is elevated. Please pause, rest, and follow your care plan if you feel dizzy or short of breath.
+      </div>
     </div>
 
+    <!-- Exertion Trend Chart -->
     <div class="card">
       <h2>Exertion Trend (RPE 1–10)</h2>
       <canvas id="rpeChart" width="360" height="160"></canvas>
     </div>
 
+    <!-- Recent Logged Workouts -->
     <div class="card">
-      <h2>Recent Logged Workouts</h2>
-      <div id="workoutList"></div>
-      <button class="btn-clear" onclick="clearWorkouts()">Reset Sample Data</button>
-    </div>
-  </div>
-
-  <script>
-    const defaultWorkouts = [
-      { type: "Walking", duration: 20, rpe: 3, date: "Oct 20" },
-      { type: "Stationary Cycling", duration: 15, rpe: 4, date: "Oct 21" },
-      { type: "Walking", duration: 15, rpe: 2, date: "Oct 22" },
-      { type: "Water Aerobics", duration: 25, rpe: 5, date: "Oct 23" },
-      { type: "Walking", duration: 20, rpe: 4, date: "Oct 24" }
-    ];
-
-    let workouts = JSON.parse(localStorage.getItem("cardiofit_logs")) || defaultWorkouts;
-
-    function saveAndRender() {
-      localStorage.setItem("cardiofit_logs", JSON.stringify(workouts));
-      renderList();
-      drawChart();
-    }
-
-    function logWorkout() {
-      const type = document.getElementById("exerciseType").value;
-      const duration = parseInt(document.getElementById("duration").value);
-      const rpe = parseInt(document.getElementById("rpe").value);
-
-      if (!duration || duration <= 0 || !rpe || rpe < 1 || rpe > 10) {
-        alert("Please enter a valid duration and an RPE between 1 and 10.");
-        return;
-      }
-
-      const today = new Date().toLocaleDateString("en-US", { month: "short", day: "numeric" });
-      workouts.push({ type, duration, rpe, date: today });
-
-      document.getElementById("duration").value = "";
-      document.getElementById("rpe").value = "";
-      saveAndRender();
-    }
-
-    function clearWorkouts() {
-      workouts = [...defaultWorkouts];
-      saveAndRender();
-    }
-
-    function renderList() {
-      const list = document.getElementById("workoutList");
-      list.innerHTML = workouts.slice().reverse().map(w => `
-        <div class="workout-item">
-          <div>
-            <strong>${w.type}</strong><br/>
-            <span style="color:#64748b;font-size:0.78rem;">${w.date} • ${w.duration} mins</span>
-          </div>
-          <span class="badge">RPE ${w.rpe}/10</span>
-        </div>
-      `).join("");
-    }
-
-    function drawChart() {
-      const canvas = document.getElementById("rpeChart");
-      const ctx = canvas.getContext("2d");
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-      const recent = workouts.slice(-7);
-      const pad = 28;
-      const w = canvas.width - pad * 2;
-      const h = canvas.height - pad * 2;
-
-      ctx.strokeStyle = "#cbd5e1";
-      ctx.beginPath();
-      ctx.moveTo(pad, pad);
-      ctx.lineTo(pad, pad + h);
-      ctx.lineTo(pad + w, pad + h);
-      ctx.stroke();
-
-      if (recent.length === 0) return;
-
-      ctx.strokeStyle = "#0284c7";
-      ctx.lineWidth = 2.5;
-      ctx.beginPath();
-
-      recent.forEach((item, i) => {
-        const x = pad + (recent.length === 1 ? w / 2 : (i / (recent.length - 1)) * w);
-        const y = pad + h - ((item.rpe - 1) / 9) * h;
-        if (i === 0) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
-      });
-      ctx.stroke();
-
-      recent.forEach((item, i) => {
-        const x = pad + (recent.length === 1 ? w / 2 : (i / (recent.length - 1)) * w);
-        const y = pad + h - ((item.rpe - 1) / 9) * h;
-        ctx.fillStyle = "#0284c7";
-        ctx.beginPath();
-        ctx.arc(x, y, 4, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.fillStyle = "#475569";
-        ctx.font = "10px sans-serif";
-        ctx.textAlign = "center";
-        ctx.fillText(item.date, x, pad + h + 14);
-        ctx.fillText(item.rpe, x, y - 8);
-      });
-    }
-
-    if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("./sw.js").catch(() => {});
-    }<!-- iOS Home Screen App Icon & Standalone Web App Settings -->
-<link rel="apple-touch-icon" sizes="180x180" href="icon.png">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="CardioFit & Care">
-
-    saveAndRender();
-  </script>
-</body>
-</html>
-<!-- 1. Add inside your existing workout <form> above the submit button -->
-<label for="heart-rate">HEART RATE (BPM)</label>
-<input type="number" id="heart-rate" placeholder="e.g. 115" min="40" max="220" required>
-
-<!-- 2. Add right below your </form> for High Heart Rate / RPE Alerts -->
-<div id="safety-alert" style="display: none; background-color: #fee2e2; color: #991b1b; padding: 12px; border-radius: 8px; margin-top: 12px; font-weight: bold;">
-  ⚠️ High Exertion / Heart Rate Alert: Please pause your session, rest, and consult your care plan if symptoms occur.
-</div>
-
-<!-- 3. Add next to your existing "Reset Sample Data" button -->
-<button type="button" id="share-report-btn" style="margin-top: 10px; width: 100%; padding: 12px; background-color: #0284c7; color: white; border: none; border-radius: 8px; font-weight: bold;">
-  Share / Copy Summary for Doctor
-</button>
