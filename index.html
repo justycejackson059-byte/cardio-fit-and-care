@@ -52,6 +52,10 @@
         <button type="button" onclick="startMicroTimer(10)">10 Min</button>
         <button type="button" class="btn-pause" onclick="stopMicroTimer()">Pause</button>
       </div>
+      <div class="timer-row" style="margin-top: 8px;">
+        <input type="number" id="customMinutes" placeholder="Custom mins (e.g. 15)" min="1" max="120" style="flex: 2;" />
+        <button type="button" onclick="startCustomTimer()" style="flex: 1;">Start</button>
+      </div>
     </div>
 
     <!-- Log Daily Activity -->
@@ -101,172 +105,201 @@
     </div>
 
     <!-- Recent Logged Workouts -->
-    <div class="card"><!-- Recent Logged Workouts -->
     <div class="card">
       <h2>Recent Logged Workouts</h2>
-      <div id="workoutList">
-        <p style="font-size: 0.85rem; color: #64748b; margin: 0;">No workouts logged yet.</p>
-      </div>
-      <button type="button" class="btn-clear" onclick="clearWorkouts()">Clear History</button>
+      <div id="workoutList"></div>
+      <button type="button" onclick="shareSummary()">Share / Copy Summary for Doctor</button>
+      <button type="button" class="btn-clear" onclick="clearWorkouts()">Reset Sample Data</button>
     </div>
   </div>
 
   <script>
+    const defaultWorkouts = [
+      { type: "Walking", duration: 20, rpe: 3, heartRate: 98, date: "Oct 20" },
+      { type: "Stationary Cycling", duration: 15, rpe: 4, heartRate: 108, date: "Oct 21" },
+      { type: "Walking", duration: 15, rpe: 2, heartRate: 92, date: "Oct 22" },
+      { type: "Water Aerobics", duration: 25, rpe: 5, heartRate: 116, date: "Oct 23" },
+      { type: "Walking", duration: 20, rpe: 4, heartRate: 104, date: "Oct 24" }
+    ];
+
+    let workouts = JSON.parse(localStorage.getItem("cardiofit_logs")) || defaultWorkouts;
+
+    function saveAndRender() {
+      localStorage.setItem("cardiofit_logs", JSON.stringify(workouts));
+      renderList();
+      drawChart();
+    }
+
+    function checkSafetyThresholds(heartRate, rpe) {
+      const alertBox = document.getElementById("safetyAlert");
+      if ((heartRate && heartRate > 130) || rpe >= 7) {
+        alertBox.style.display = "block";
+      } else {
+        alertBox.style.display = "none";
+      }
+    }
+
+    function logWorkout() {
+      const type = document.getElementById("exerciseType").value;
+      const duration = parseInt(document.getElementById("duration").value, 10);
+      const rpe = parseInt(document.getElementById("rpe").value, 10);
+      const hrVal = document.getElementById("heartRate").value;
+      const heartRate = hrVal ? parseInt(hrVal, 10) : null;
+
+      if (!duration || duration <= 0 || !rpe || rpe < 1 || rpe > 10) {
+        alert("Please enter a valid duration and an RPE between 1 and 10.");
+        return;
+      }
+
+      if (heartRate && (heartRate < 40 || heartRate > 220)) {
+        alert("Please enter a realistic heart rate between 40 and 220 BPM.");
+        return;
+      }
+
+      checkSafetyThresholds(heartRate, rpe);
+
+      const today = new Date().toLocaleDateString("en-US", { month: "short", day: "numeric" });
+      workouts.push({ type, duration, rpe, heartRate, date: today });
+
+      document.getElementById("duration").value = "";
+      document.getElementById("rpe").value = "";
+      document.getElementById("heartRate").value = "";
+      saveAndRender();
+    }
+
+    function clearWorkouts() {
+      workouts = [...defaultWorkouts];
+      document.getElementById("safetyAlert").style.display = "none";
+      saveAndRender();
+    }
+
+    function renderList() {
+      const list = document.getElementById("workoutList");
+      list.innerHTML = workouts.slice().reverse().map(w => `
+        <div class="workout-item">
+          <div>
+            <strong>${w.type}</strong><br/>
+            <span style="color:#64748b;font-size:0.78rem;">${w.date} • ${w.duration} mins${w.heartRate ? ` • ${w.heartRate} BPM` : ""}</span>
+          </div>
+          <span class="badge">RPE ${w.rpe}/10</span>
+        </div>
+      `).join("");
+    }
+
+    function drawChart() {
+      const canvas = document.getElementById("rpeChart");
+      const ctx = canvas.getContext("2d");
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      const recent = workouts.slice(-7);
+      const pad = 28;
+      const w = canvas.width - pad * 2;
+      const h = canvas.height - pad * 2;
+
+      ctx.strokeStyle = "#cbd5e1";
+      ctx.beginPath();
+      ctx.moveTo(pad, pad);
+      ctx.lineTo(pad, pad + h);
+      ctx.lineTo(pad + w, pad + h);
+      ctx.stroke();
+
+      if (recent.length === 0) return;
+
+      ctx.strokeStyle = "#0284c7";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+
+      recent.forEach((item, i) => {
+        const x = pad + (recent.length === 1 ? w / 2 : (i / (recent.length - 1)) * w);
+        const y = pad + h - ((item.rpe - 1) / 9) * h;
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+
+      recent.forEach((item, i) => {
+        const x = pad + (recent.length === 1 ? w / 2 : (i / (recent.length - 1)) * w);
+        const y = pad + h - ((item.rpe - 1) / 9) * h;
+        ctx.fillStyle = item.rpe >= 7 ? "#dc2626" : "#0284c7";
+        ctx.beginPath();
+        ctx.arc(x, y, 4, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "#475569";
+        ctx.font = "10px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(item.date, x, pad + h + 14);
+        ctx.fillText(item.rpe, x, y - 8);
+      });
+    }
+
+    // Micro-Session & Custom Timer Logic
     let timerInterval = null;
     let remainingSeconds = 300;
-    let workouts = JSON.parse(localStorage.getItem('cardiofit_workouts')) || [];
+    let activeSessionMinutes = 5;
 
     function updateTimerDisplay() {
-      const mins = String(Math.floor(remainingSeconds / 60)).padStart(2, '0');
-      const secs = String(remainingSeconds % 60).padStart(2, '0');
-      document.getElementById('timerDisplay').textContent = `${mins}:${secs}`;
+      const mins = String(Math.floor(remainingSeconds / 60)).padStart(2, "0");
+      const secs = String(remainingSeconds % 60).padStart(2, "0");
+      document.getElementById("timerDisplay").textContent = `${mins}:${secs}`;
     }
 
     function startMicroTimer(minutes) {
       clearInterval(timerInterval);
+      activeSessionMinutes = minutes;
       remainingSeconds = minutes * 60;
+      document.getElementById("duration").value = minutes;
       updateTimerDisplay();
+
       timerInterval = setInterval(() => {
         if (remainingSeconds > 0) {
           remainingSeconds--;
           updateTimerDisplay();
         } else {
           clearInterval(timerInterval);
-          alert('Micro-session complete! Remember to log your workout and RPE.');
+          alert(`${activeSessionMinutes}-minute session complete! Remember to log your workout and RPE.`);
         }
       }, 1000);
+    }
+
+    function startCustomTimer() {
+      const customVal = parseInt(document.getElementById("customMinutes").value, 10);
+      if (!customVal || customVal < 1 || customVal > 120) {
+        alert("Please enter a custom time between 1 and 120 minutes.");
+        return;
+      }
+      startMicroTimer(customVal);
     }
 
     function stopMicroTimer() {
       clearInterval(timerInterval);
     }
 
-    function logWorkout() {
-      const type = document.getElementById('exerciseType').value;
-      const duration = parseInt(document.getElementById('duration').value, 10);
-      const rpe = parseInt(document.getElementById('rpe').value, 10);
-      const hrInput = document.getElementById('heartRate').value;
-      const heartRate = hrInput ? parseInt(hrInput, 10) : null;
+    // Doctor / Caregiver Summary Export
+    function shareSummary() {
+      let report = "CardioFit & Care — Patient Activity Summary\n\n";
+      workouts.forEach((item) => {
+        report += `• ${item.date}: ${item.type} (${item.duration} mins) | RPE: ${item.rpe}/10${item.heartRate ? ` | HR: ${item.heartRate} BPM` : ""}\n`;
+      });
 
-      if (!duration || duration < 1 || !rpe || rpe < 1 || rpe > 10) {
-        alert('Please enter a valid duration (1+ min) and RPE (1–10).');
-        return;
-      }
-
-      // Check Safety Alert Trigger
-      const alertBox = document.getElementById('safetyAlert');
-      if (rpe >= 7 || (heartRate && heartRate > 130)) {
-        alertBox.style.display = 'block';
+      if (navigator.share) {
+        navigator.share({
+          title: "CardioFit & Care Summary",
+          text: report
+        }).catch(() => {});
+      } else if (navigator.clipboard) {
+        navigator.clipboard.writeText(report);
+        alert("Workout summary copied to clipboard! You can now paste it for your doctor or caregiver.");
       } else {
-        alertBox.style.display = 'none';
-      }
-
-      const entry = {
-        type,
-        duration,
-        rpe,
-        heartRate,
-        date: new Date().toLocaleDateString([], { month: 'short', day: 'numeric' })
-      };
-
-      workouts.unshift(entry);
-      localStorage.setItem('cardiofit_workouts', JSON.stringify(workouts));
-
-      // Clear inputs
-      document.getElementById('duration').value = '';
-      document.getElementById('rpe').value = '';
-      document.getElementById('heartRate').value = '';
-
-      renderWorkouts();
-      drawChart();
-    }
-
-    function renderWorkouts() {
-      const list = document.getElementById('workoutList');
-      if (workouts.length === 0) {
-        list.innerHTML = '<p style="font-size: 0.85rem; color: #64748b; margin: 0;">No workouts logged yet.</p>';
-        return;
-      }
-
-      list.innerHTML = workouts.map(w => `
-        <div class="workout-item">
-          <div>
-            <strong>${w.type}</strong> (${w.duration} min)<br>
-            <span style="font-size: 0.75rem; color: #64748b;">
-              ${w.date}${w.heartRate ? ` • ${w.heartRate} BPM` : ''}
-            </span>
-          </div>
-          <span class="badge">RPE ${w.rpe}/10</span>
-        </div>
-      `).join('');
-    }
-
-    function drawChart() {
-      const canvas = document.getElementById('rpeChart');
-      const ctx = canvas.getContext('2d');
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-      const recent = [...workouts].slice(0, 7).reverse();
-      if (recent.length === 0) {
-        ctx.fillStyle = '#94a3b8';
-        ctx.font = '13px sans-serif';
-        ctx.fillText('Log workouts to see your RPE trend.', 75, 85);
-        return;
-      }
-
-      const padLeft = 28, padRight = 16, padTop = 16, padBottom = 24;
-      const w = canvas.width - padLeft - padRight;
-      const h = canvas.height - padTop - padBottom;
-
-      // Grid lines (RPE 0, 5, 10)
-      ctx.strokeStyle = '#e2e8f0';
-      ctx.fillStyle = '#64748b';
-      ctx.font = '10px sans-serif';
-      [0, 5, 10].forEach(val => {
-        const y = padTop + h - (val / 10) * h;
-        ctx.beginPath();
-        ctx.moveTo(padLeft, y);
-        ctx.lineTo(padLeft + w, y);
-        ctx.stroke();
-        ctx.fillText(val, 6, y + 3);
-      });
-
-      // Plot line
-      ctx.strokeStyle = '#0284c7';
-      ctx.lineWidth = 2.5;
-      ctx.beginPath();
-      recent.forEach((item, i) => {
-        const x = padLeft + (recent.length === 1 ? w / 2 : (i / (recent.length - 1)) * w);
-        const y = padTop + h - (item.rpe / 10) * h;
-        if (i === 0) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
-      });
-      ctx.stroke();
-
-      // Plot points
-      recent.forEach((item, i) => {
-        const x = padLeft + (recent.length === 1 ? w / 2 : (i / (recent.length - 1)) * w);
-        const y = padTop + h - (item.rpe / 10) * h;
-        ctx.fillStyle = item.rpe >= 7 ? '#dc2626' : '#0284c7';
-        ctx.beginPath();
-        ctx.arc(x, y, 4, 0, Math.PI * 2);
-        ctx.fill();
-      });
-    }
-
-    function clearWorkouts() {
-      if (confirm('Clear all logged workouts?')) {
-        workouts = [];
-        localStorage.removeItem('cardiofit_workouts');
-        document.getElementById('safetyAlert').style.display = 'none';
-        renderWorkouts();
-        drawChart();
+        alert(report);
       }
     }
 
-    // Initialize on load
-    renderWorkouts();
-    drawChart();
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    }
+
+    saveAndRender();
   </script>
 </body>
 </html>
