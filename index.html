@@ -17,6 +17,8 @@
     .header { background: #0284c7; color: #fff; padding: 20px 16px; text-align: center; }
     .header h1 { margin: 0; font-size: 1.25rem; }
     .header p { margin: 4px 0 0; font-size: 0.8rem; opacity: 0.9; }
+    .user-bar { background: #0369a1; color: #e0f2fe; padding: 8px 16px; display: flex; justify-content: space-between; align-items: center; font-size: 0.8rem; }
+    .btn-logout { width: auto; margin: 0; padding: 4px 10px; background: rgba(255,255,255,0.2); font-size: 0.75rem; border-radius: 6px; }
     .card { background: #fff; margin: 14px; padding: 16px; border-radius: 12px; box-shadow: 0 2px 6px rgba(0,0,0,0.05); }
     .card h2 { margin: 0 0 12px; font-size: 1rem; color: #0f172a; }
     label { display: block; font-size: 0.72rem; font-weight: 700; color: #475569; margin: 10px 0 4px; text-transform: uppercase; }
@@ -43,77 +45,144 @@
       <p>Low-Impact Exercise & RPE Tracking</p>
     </div>
 
-    <!-- Micro-Session Pacing Timer -->
-    <div class="card" style="text-align: center;">
-      <h2>Micro-Session Pacing Timer</h2>
-      <div id="timerDisplay" style="font-size: 2rem; font-weight: 700; color: #0284c7; margin: 4px 0;">05:00</div>
-      <div class="timer-row">
-        <button type="button" onclick="startMicroTimer(5)">5 Min</button>
-        <button type="button" onclick="startMicroTimer(10)">10 Min</button>
-        <button type="button" class="btn-pause" onclick="stopMicroTimer()">Pause</button>
-      </div>
-      <div class="timer-row" style="margin-top: 8px;">
-        <input type="number" id="customMinutes" placeholder="Custom mins (e.g. 15)" min="1" max="120" style="flex: 2;" />
-        <button type="button" onclick="startCustomTimer()" style="flex: 1;">Start</button>
-      </div>
-    </div>
+    <!-- Login View -->
+    <div id="loginScreen" class="card">
+      <h2>Sign In to Your Care Log</h2>
+      <p style="font-size: 0.82rem; color: #64748b; margin-top: 0;">Enter your profile details to access your pacing timer and health logs.</p>
+      
+      <label for="loginName">Full Name</label>
+      <input type="text" id="loginName" placeholder="e.g. Justyce Jackson" />
 
-    <!-- Log Daily Activity -->
-    <div class="card">
-      <h2>Log Daily Activity</h2>
-      <label for="exerciseType">Exercise Type</label>
-      <select id="exerciseType">
-        <option value="Walking">Walking</option>
-        <option value="Seated Marching">Seated Marching</option>
-        <option value="Stationary Cycling">Stationary Cycling</option>
-        <option value="Water Aerobics">Water Aerobics</option>
-        <option value="Gentle Stretching">Gentle Stretching</option>
+      <label for="loginRole">Account Role</label>
+      <select id="loginRole">
+        <option value="Patient">Patient / Individual</option>
+        <option value="Caregiver">Caregiver</option>
       </select>
 
-      <label for="duration">Duration (Minutes)</label>
-      <input type="number" id="duration" placeholder="e.g. 10" min="1" />
+      <label for="loginEmail">Email Address</label>
+      <input type="email" id="loginEmail" placeholder="e.g. name@example.com" />
 
-      <div class="rpe-guide">
-        <strong>RPE Scale Guide (1–10):</strong>
-        <ul>
-          <li><strong>1–2:</strong> Very Light (comfortable walk)</li>
-          <li><strong>3–4:</strong> Moderate (conversational)</li>
-          <li><strong>5–6:</strong> Somewhat Hard (heavier breathing)</li>
-          <li><strong>7–8:</strong> Hard (vigorous effort)</li>
-          <li><strong>9–10:</strong> Very Hard / Max Effort</li>
-        </ul>
-      </div>
+      <label for="loginPassword">Passcode / Password</label>
+      <input type="password" id="loginPassword" placeholder="••••••••" />
 
-      <label for="rpe">Rating of Perceived Exertion (1–10)</label>
-      <input type="number" id="rpe" placeholder="e.g. 4" min="1" max="10" />
-
-      <label for="heartRate">Heart Rate (BPM) — Optional</label>
-      <input type="number" id="heartRate" placeholder="e.g. 110" min="40" max="220" />
-
-      <button type="button" onclick="logWorkout()">Log Workout Entry</button>
-
-      <!-- High Exertion / Heart Rate Safety Alert -->
-      <div id="safetyAlert" class="alert-box">
-        ⚠️ High Exertion / Heart Rate Alert: Your logged RPE (7+) or Heart Rate (>130 BPM) is elevated. Please pause, rest, and follow your care plan if you feel dizzy or short of breath.
-      </div>
+      <button type="button" onclick="handleLogin()">Sign In</button>
     </div>
 
-    <!-- Exertion Trend Chart -->
-    <div class="card">
-      <h2>Exertion Trend (RPE 1–10)</h2>
-      <canvas id="rpeChart" width="360" height="160"></canvas>
-    </div>
+    <!-- Main App Dashboard (Hidden until logged in) -->
+    <div id="appDashboard" style="display: none;">
+      <div class="user-bar">
+        <span id="welcomeUser">Signed in</span>
+        <button type="button" class="btn-logout" onclick="handleLogout()">Log Out</button>
+      </div>
 
-    <!-- Recent Logged Workouts -->
-    <div class="card">
-      <h2>Recent Logged Workouts</h2>
-      <div id="workoutList"></div>
-      <button type="button" onclick="shareSummary()">Share / Copy Summary for Doctor</button>
-      <button type="button" class="btn-clear" onclick="clearWorkouts()">Reset Sample Data</button>
+      <!-- Micro-Session Pacing Timer -->
+      <div class="card" style="text-align: center;">
+        <h2>Micro-Session Pacing Timer</h2>
+        <div id="timerDisplay" style="font-size: 2rem; font-weight: 700; color: #0284c7; margin: 4px 0;">05:00</div>
+        <div class="timer-row">
+          <button type="button" onclick="startMicroTimer(5)">5 Min</button>
+          <button type="button" onclick="startMicroTimer(10)">10 Min</button>
+          <button type="button" class="btn-pause" onclick="stopMicroTimer()">Pause</button>
+        </div>
+        <div class="timer-row" style="margin-top: 8px;">
+          <input type="number" id="customMinutes" placeholder="Custom mins (e.g. 15)" min="1" max="120" style="flex: 2;" />
+          <button type="button" onclick="startCustomTimer()" style="flex: 1;">Start</button>
+        </div>
+      </div>
+
+      <!-- Log Daily Activity -->
+      <div class="card">
+        <h2>Log Daily Activity</h2>
+        <label for="exerciseType">Exercise Type</label>
+        <select id="exerciseType">
+          <option value="Walking">Walking</option>
+          <option value="Running">Running</option>
+          <option value="Seated Marching">Seated Marching</option>
+          <option value="Stationary Cycling">Stationary Cycling</option>
+          <option value="Water Aerobics">Water Aerobics</option>
+          <option value="Gentle Stretching">Gentle Stretching</option>
+        </select>
+
+        <label for="duration">Duration (Minutes)</label>
+        <input type="number" id="duration" placeholder="e.g. 10" min="1" />
+
+        <div class="rpe-guide">
+          <strong>RPE Scale Guide (1–10):</strong>
+          <ul>
+            <li><strong>1–2:</strong> Very Light (comfortable walk)</li>
+            <li><strong>3–4:</strong> Moderate (conversational)</li>
+            <li><strong>5–6:</strong> Somewhat Hard (heavier breathing)</li>
+            <li><strong>7–8:</strong> Hard (vigorous effort)</li>
+            <li><strong>9–10:</strong> Very Hard / Max Effort</li>
+          </ul>
+        </div>
+
+        <label for="rpe">Rating of Perceived Exertion (1–10)</label>
+        <input type="number" id="rpe" placeholder="e.g. 4" min="1" max="10" />
+
+        <label for="heartRate">Heart Rate (BPM) — Optional</label>
+        <input type="number" id="heartRate" placeholder="e.g. 110" min="40" max="220" />
+
+        <button type="button" onclick="logWorkout()">Log Workout Entry</button>
+
+        <div id="safetyAlert" class="alert-box">
+          ⚠️ High Exertion / Heart Rate Alert: Your logged RPE (7+) or Heart Rate (>130 BPM) is elevated. Please pause, rest, and follow your care plan if you feel dizzy or short of breath.
+        </div>
+      </div>
+
+      <!-- Exertion Trend Chart -->
+      <div class="card">
+        <h2>Exertion Trend (RPE 1–10)</h2>
+        <canvas id="rpeChart" width="360" height="160"></canvas>
+      </div>
+
+      <!-- Recent Logged Workouts -->
+      <div class="card">
+        <h2>Recent Logged Workouts</h2>
+        <div id="workoutList"></div>
+        <button type="button" onclick="shareSummary()">Share / Copy Summary for Doctor</button>
+        <button type="button" class="btn-clear" onclick="clearWorkouts()">Reset Sample Data</button>
+      </div>
     </div>
   </div>
 
   <script>
+    // User Session Logic
+    function checkAuth() {
+      const user = JSON.parse(localStorage.getItem("cardiofit_user"));
+      if (user && user.name) {
+        document.getElementById("loginScreen").style.display = "none";
+        document.getElementById("appDashboard").style.display = "block";
+        document.getElementById("welcomeUser").textContent = `${user.name} (${user.role})`;
+        saveAndRender();
+      } else {
+        document.getElementById("loginScreen").style.display = "block";
+        document.getElementById("appDashboard").style.display = "none";
+      }
+    }
+
+    function handleLogin() {
+      const name = document.getElementById("loginName").value.trim();
+      const role = document.getElementById("loginRole").value;
+      const email = document.getElementById("loginEmail").value.trim();
+      const password = document.getElementById("loginPassword").value.trim();
+
+      if (!name || !email || !password) {
+        alert("Please enter your name, email, and password to sign in.");
+        return;
+      }
+
+      localStorage.setItem("cardiofit_user", JSON.stringify({ name, role, email }));
+      checkAuth();
+    }
+
+    function handleLogout() {
+      stopMicroTimer();
+      localStorage.removeItem("cardiofit_user");
+      checkAuth();
+    }
+
+    // Workout & Chart Logic
     const defaultWorkouts = [
       { type: "Walking", duration: 20, rpe: 3, heartRate: 98, date: "Oct 20" },
       { type: "Stationary Cycling", duration: 15, rpe: 4, heartRate: 108, date: "Oct 21" },
@@ -233,7 +302,7 @@
       });
     }
 
-    // Micro-Session & Custom Timer Logic
+    // Timer Logic
     let timerInterval = null;
     let remainingSeconds = 300;
     let activeSessionMinutes = 5;
@@ -275,9 +344,10 @@
       clearInterval(timerInterval);
     }
 
-    // Doctor / Caregiver Summary Export
+    // Summary Export
     function shareSummary() {
-      let report = "CardioFit & Care — Patient Activity Summary\n\n";
+      const user = JSON.parse(localStorage.getItem("cardiofit_user"));
+      let report = `CardioFit & Care — Activity Summary${user ? ` (${user.name} - ${user.role})` : ""}\n\n`;
       workouts.forEach((item) => {
         report += `• ${item.date}: ${item.type} (${item.duration} mins) | RPE: ${item.rpe}/10${item.heartRate ? ` | HR: ${item.heartRate} BPM` : ""}\n`;
       });
@@ -299,7 +369,7 @@
       navigator.serviceWorker.register("./sw.js").catch(() => {});
     }
 
-    saveAndRender();
+    checkAuth();
   </script>
 </body>
 </html>
