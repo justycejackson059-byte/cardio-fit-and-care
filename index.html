@@ -23,6 +23,8 @@
     .card h2 { margin: 0 0 12px; font-size: 1rem; color: #0f172a; }
     label { display: block; font-size: 0.72rem; font-weight: 700; color: #475569; margin: 10px 0 4px; text-transform: uppercase; }
     select, input { width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 0.95rem; }
+    .two-col { display: flex; gap: 10px; }
+    .two-col > div { flex: 1; }
     .rpe-guide { background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 8px; padding: 10px; margin-top: 12px; font-size: 0.78rem; color: #0369a1; }
     .rpe-guide ul { margin: 4px 0 0; padding-left: 16px; }
     button { width: 100%; margin-top: 14px; padding: 12px; background: #0284c7; color: #fff; border: none; border-radius: 8px; font-size: 0.95rem; font-weight: 600; cursor: pointer; }
@@ -34,7 +36,7 @@
     .alert-box { display: none; background: #fee2e2; border: 1px solid #fca5a5; color: #991b1b; padding: 12px; border-radius: 8px; margin-top: 12px; font-size: 0.82rem; font-weight: 600; }
     .workout-item { border-bottom: 1px solid #e2e8f0; padding: 10px 0; display: flex; justify-content: space-between; align-items: center; font-size: 0.88rem; }
     .workout-item:last-child { border-bottom: none; }
-    .badge { background: #e0f2fe; color: #0369a1; padding: 4px 8px; border-radius: 999px; font-weight: 700; font-size: 0.78rem; }
+    .badge { background: #e0f2fe; color: #0369a1; padding: 4px 8px; border-radius: 999px; font-weight: 700; font-size: 0.78rem; white-space: nowrap; }
     canvas { width: 100%; height: 160px; margin-top: 6px; }
   </style>
 </head>
@@ -42,7 +44,7 @@
   <div class="app-shell">
     <div class="header">
       <h1>CardioFit & Care</h1>
-      <p>Low-Impact Exercise & RPE Tracking</p>
+      <p>Low-Impact Exercise, Strength & RPE Tracking</p>
     </div>
 
     <!-- Login View -->
@@ -68,7 +70,7 @@
       <button type="button" onclick="handleLogin()">Sign In</button>
     </div>
 
-    <!-- Main App Dashboard (Hidden until logged in) -->
+    <!-- Main App Dashboard -->
     <div id="appDashboard" style="display: none;">
       <div class="user-bar">
         <span id="welcomeUser">Signed in</span>
@@ -94,17 +96,54 @@
       <div class="card">
         <h2>Log Daily Activity</h2>
         <label for="exerciseType">Exercise Type</label>
-        <select id="exerciseType">
-          <option value="Walking">Walking</option>
-          <option value="Running">Running</option>
-          <option value="Seated Marching">Seated Marching</option>
-          <option value="Stationary Cycling">Stationary Cycling</option>
-          <option value="Water Aerobics">Water Aerobics</option>
-          <option value="Gentle Stretching">Gentle Stretching</option>
+        <select id="exerciseType" onchange="toggleCustomExercise()">
+          <optgroup label="Cardio & Endurance">
+            <option value="Walking">Walking</option>
+            <option value="Brisk Walking">Brisk Walking</option>
+            <option value="Jogging">Jogging</option>
+            <option value="Running">Running</option>
+            <option value="Treadmill">Treadmill</option>
+            <option value="Elliptical">Elliptical</option>
+            <option value="Stair Climbing">Stair Climbing</option>
+            <option value="Stationary Cycling">Stationary Cycling</option>
+            <option value="Outdoor Cycling">Outdoor Cycling</option>
+            <option value="Rowing">Rowing</option>
+            <option value="Swimming">Swimming</option>
+            <option value="Water Aerobics">Water Aerobics</option>
+          </optgroup>
+          <optgroup label="Strength & Weights">
+            <option value="Weights / Resistance Training">Weights / Resistance Training</option>
+            <option value="Dumbbells / Free Weights">Dumbbells / Free Weights</option>
+            <option value="Resistance Bands">Resistance Bands</option>
+            <option value="Bodyweight Exercises">Bodyweight Exercises</option>
+          </optgroup>
+          <optgroup label="Low-Impact, Seated & Mobility">
+            <option value="Seated Marching">Seated Marching</option>
+            <option value="Chair Exercises">Chair Exercises</option>
+            <option value="Tai Chi">Tai Chi</option>
+            <option value="Yoga">Yoga</option>
+            <option value="Gentle Stretching">Gentle Stretching</option>
+          </optgroup>
+          <optgroup label="Custom">
+            <option value="Other">Other (Type Custom Exercise)</option>
+          </optgroup>
         </select>
 
+        <input type="text" id="customExerciseInput" placeholder="Enter custom exercise (e.g. Hip Thrusts, Hiking)" style="display: none; margin-top: 8px;" />
+
         <label for="duration">Duration (Minutes)</label>
-        <input type="number" id="duration" placeholder="e.g. 10" min="1" />
+        <input type="number" id="duration" placeholder="e.g. 15" min="1" />
+
+        <div class="two-col">
+          <div>
+            <label for="weightLbs">Weight (lbs) — Optional</label>
+            <input type="number" id="weightLbs" placeholder="e.g. 25" min="0" step="0.5" />
+          </div>
+          <div>
+            <label for="reps">Reps — Optional</label>
+            <input type="number" id="reps" placeholder="e.g. 12" min="1" />
+          </div>
+        </div>
 
         <div class="rpe-guide">
           <strong>RPE Scale Guide (1–10):</strong>
@@ -182,13 +221,20 @@
       checkAuth();
     }
 
+    // Custom Exercise Toggle
+    function toggleCustomExercise() {
+      const select = document.getElementById("exerciseType");
+      const customInput = document.getElementById("customExerciseInput");
+      customInput.style.display = select.value === "Other" ? "block" : "none";
+    }
+
     // Workout & Chart Logic
     const defaultWorkouts = [
-      { type: "Walking", duration: 20, rpe: 3, heartRate: 98, date: "Oct 20" },
-      { type: "Stationary Cycling", duration: 15, rpe: 4, heartRate: 108, date: "Oct 21" },
-      { type: "Walking", duration: 15, rpe: 2, heartRate: 92, date: "Oct 22" },
-      { type: "Water Aerobics", duration: 25, rpe: 5, heartRate: 116, date: "Oct 23" },
-      { type: "Walking", duration: 20, rpe: 4, heartRate: 104, date: "Oct 24" }
+      { type: "Walking", duration: 20, weight: null, reps: null, rpe: 3, heartRate: 98, date: "Oct 20" },
+      { type: "Stationary Cycling", duration: 15, weight: null, reps: null, rpe: 4, heartRate: 108, date: "Oct 21" },
+      { type: "Dumbbells / Free Weights", duration: 15, weight: 15, reps: 12, rpe: 4, heartRate: 102, date: "Oct 22" },
+      { type: "Water Aerobics", duration: 25, weight: null, reps: null, rpe: 5, heartRate: 116, date: "Oct 23" },
+      { type: "Walking", duration: 20, weight: null, reps: null, rpe: 4, heartRate: 104, date: "Oct 24" }
     ];
 
     let workouts = JSON.parse(localStorage.getItem("cardiofit_logs")) || defaultWorkouts;
@@ -209,8 +255,16 @@
     }
 
     function logWorkout() {
-      const type = document.getElementById("exerciseType").value;
+      const selectedType = document.getElementById("exerciseType").value;
+      const customType = document.getElementById("customExerciseInput").value.trim();
+      const type = selectedType === "Other" ? (customType || "Custom Exercise") : selectedType;
+
       const duration = parseInt(document.getElementById("duration").value, 10);
+      const weightVal = document.getElementById("weightLbs").value;
+      const weight = weightVal ? parseFloat(weightVal) : null;
+      const repsVal = document.getElementById("reps").value;
+      const reps = repsVal ? parseInt(repsVal, 10) : null;
+
       const rpe = parseInt(document.getElementById("rpe").value, 10);
       const hrVal = document.getElementById("heartRate").value;
       const heartRate = hrVal ? parseInt(hrVal, 10) : null;
@@ -228,9 +282,12 @@
       checkSafetyThresholds(heartRate, rpe);
 
       const today = new Date().toLocaleDateString("en-US", { month: "short", day: "numeric" });
-      workouts.push({ type, duration, rpe, heartRate, date: today });
+      workouts.push({ type, duration, weight, reps, rpe, heartRate, date: today });
 
+      document.getElementById("customExerciseInput").value = "";
       document.getElementById("duration").value = "";
+      document.getElementById("weightLbs").value = "";
+      document.getElementById("reps").value = "";
       document.getElementById("rpe").value = "";
       document.getElementById("heartRate").value = "";
       saveAndRender();
@@ -244,15 +301,20 @@
 
     function renderList() {
       const list = document.getElementById("workoutList");
-      list.innerHTML = workouts.slice().reverse().map(w => `
-        <div class="workout-item">
-          <div>
-            <strong>${w.type}</strong><br/>
-            <span style="color:#64748b;font-size:0.78rem;">${w.date} • ${w.duration} mins${w.heartRate ? ` • ${w.heartRate} BPM` : ""}</span>
+      list.innerHTML = workouts.slice().reverse().map(w => {
+        const weightPart = w.weight ? ` • ${w.weight} lbs` : "";
+        const repsPart = w.reps ? ` (${w.reps} reps)` : "";
+        const hrPart = w.heartRate ? ` • ${w.heartRate} BPM` : "";
+        return `
+          <div class="workout-item">
+            <div>
+              <strong>${w.type}</strong><br/>
+              <span style="color:#64748b;font-size:0.78rem;">${w.date} • ${w.duration} mins${weightPart}${repsPart}${hrPart}</span>
+            </div>
+            <span class="badge">RPE ${w.rpe}/10</span>
           </div>
-          <span class="badge">RPE ${w.rpe}/10</span>
-        </div>
-      `).join("");
+        `;
+      }).join("");
     }
 
     function drawChart() {
@@ -349,7 +411,10 @@
       const user = JSON.parse(localStorage.getItem("cardiofit_user"));
       let report = `CardioFit & Care — Activity Summary${user ? ` (${user.name} - ${user.role})` : ""}\n\n`;
       workouts.forEach((item) => {
-        report += `• ${item.date}: ${item.type} (${item.duration} mins) | RPE: ${item.rpe}/10${item.heartRate ? ` | HR: ${item.heartRate} BPM` : ""}\n`;
+        const weightStr = item.weight ? ` | Weight: ${item.weight} lbs` : "";
+        const repsStr = item.reps ? ` (${item.reps} reps)` : "";
+        const hrStr = item.heartRate ? ` | HR: ${item.heartRate} BPM` : "";
+        report += `• ${item.date}: ${item.type} (${item.duration} mins)${weightStr}${repsStr} | RPE: ${item.rpe}/10${hrStr}\n`;
       });
 
       if (navigator.share) {
