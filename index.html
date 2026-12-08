@@ -13,30 +13,51 @@
   <style>
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     body { margin: 0; background: #e2e8f0; display: flex; justify-content: center; }
-    .app-shell { width: 100%; max-width: 430px; min-height: 100vh; background: #f8fafc; box-shadow: 0 0 20px rgba(0,0,0,0.08); padding-bottom: 30px; }
+    .app-shell { width: 100%; max-width: 430px; min-height: 100vh; background: #f8fafc; box-shadow: 0 0 20px rgba(0,0,0,0.08); padding-bottom: 36px; position: relative; }
     .header { background: #0284c7; color: #fff; padding: 20px 16px; text-align: center; }
     .header h1 { margin: 0; font-size: 1.25rem; }
     .header p { margin: 4px 0 0; font-size: 0.8rem; opacity: 0.9; }
     .user-bar { background: #0369a1; color: #e0f2fe; padding: 8px 16px; display: flex; justify-content: space-between; align-items: center; font-size: 0.8rem; }
     .btn-logout { width: auto; margin: 0; padding: 4px 10px; background: rgba(255,255,255,0.2); font-size: 0.75rem; border-radius: 6px; }
+    .toast { display: none; position: sticky; top: 10px; z-index: 50; margin: 10px 14px 0; padding: 11px 14px; border-radius: 8px; font-size: 0.84rem; font-weight: 600; box-shadow: 0 4px 12px rgba(0,0,0,0.12); }
+    .toast-info { background: #0f172a; color: #f8fafc; }
+    .toast-error { background: #dc2626; color: #fff; }
+    .toast-success { background: #059669; color: #fff; }
     .card { background: #fff; margin: 14px; padding: 16px; border-radius: 12px; box-shadow: 0 2px 6px rgba(0,0,0,0.05); }
     .card h2 { margin: 0 0 12px; font-size: 1rem; color: #0f172a; }
     label { display: block; font-size: 0.72rem; font-weight: 700; color: #475569; margin: 10px 0 4px; text-transform: uppercase; }
-    select, input { width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 0.95rem; }
+    select, input[type="text"], input[type="email"], input[type="password"], input[type="number"] { width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 0.95rem; }
     .two-col { display: flex; gap: 10px; }
     .two-col > div { flex: 1; }
-    .rpe-guide { background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 8px; padding: 10px; margin-top: 12px; font-size: 0.78rem; color: #0369a1; }
-    .rpe-guide ul { margin: 4px 0 0; padding-left: 16px; }
+    .stats-grid { display: flex; gap: 8px; margin-bottom: 12px; }
+    .stat-box { flex: 1; background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 8px; padding: 8px 6px; text-align: center; }
+    .stat-val { font-size: 1.1rem; font-weight: 700; color: #0284c7; }
+    .stat-lbl { font-size: 0.68rem; font-weight: 700; color: #475569; text-transform: uppercase; margin-top: 2px; }
+    .hr-target-bar { background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 8px; padding: 8px 10px; margin-top: 8px; font-size: 0.78rem; color: #0369a1; display: flex; justify-content: space-between; align-items: center; }
+    .rpe-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 6px; }
+    .rpe-btn { margin: 0; padding: 9px 0; border-radius: 8px; font-size: 0.9rem; font-weight: 700; background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; }
+    .rpe-btn.active-safe { background: #059669; color: #fff; border-color: #059669; }
+    .rpe-btn.active-warn { background: #d97706; color: #fff; border-color: #d97706; }
+    .rpe-btn.active-danger { background: #dc2626; color: #fff; border-color: #dc2626; }
+    .rpe-desc-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 9px 10px; margin-top: 8px; font-size: 0.8rem; color: #1e293b; }
+    .symptom-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+    .symptom-chip { display: inline-flex; align-items: center; gap: 5px; background: #f8fafc; border: 1px solid #cbd5e1; padding: 6px 10px; border-radius: 999px; font-size: 0.76rem; font-weight: 600; color: #334155; cursor: pointer; text-transform: none; margin: 0; }
+    .symptom-chip input { width: auto; margin: 0; }
+    .safety-live { border-radius: 8px; padding: 11px 12px; margin-top: 12px; font-size: 0.82rem; font-weight: 600; border: 1px solid; }
+    .safety-safe { background: #ecfdf5; border-color: #6ee7b7; color: #065f46; }
+    .safety-caution { background: #fffbeb; border-color: #fcd34d; color: #92400e; }
+    .safety-danger { background: #fee2e2; border-color: #fca5a5; color: #991b1b; }
     button { width: 100%; margin-top: 14px; padding: 12px; background: #0284c7; color: #fff; border: none; border-radius: 8px; font-size: 0.95rem; font-weight: 600; cursor: pointer; }
     button:active { background: #0369a1; }
     .btn-clear { background: #e2e8f0; color: #334155; margin-top: 8px; padding: 8px; font-size: 0.8rem; }
     .timer-row { display: flex; gap: 8px; margin-top: 10px; }
     .timer-row button { margin-top: 0; padding: 8px; font-size: 0.82rem; }
     .btn-pause { background: #64748b; }
-    .alert-box { display: none; background: #fee2e2; border: 1px solid #fca5a5; color: #991b1b; padding: 12px; border-radius: 8px; margin-top: 12px; font-size: 0.82rem; font-weight: 600; }
-    .workout-item { border-bottom: 1px solid #e2e8f0; padding: 10px 0; display: flex; justify-content: space-between; align-items: center; font-size: 0.88rem; }
+    .workout-item { border-bottom: 1px solid #e2e8f0; padding: 10px 0; display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 0.88rem; }
     .workout-item:last-child { border-bottom: none; }
+    .item-actions { display: flex; align-items: center; gap: 6px; }
     .badge { background: #e0f2fe; color: #0369a1; padding: 4px 8px; border-radius: 999px; font-weight: 700; font-size: 0.78rem; white-space: nowrap; }
+    .btn-del { width: auto; margin: 0; padding: 3px 7px; background: #fee2e2; color: #b91c1c; font-size: 0.75rem; border-radius: 6px; }
     canvas { width: 100%; height: 160px; margin-top: 6px; }
   </style>
 </head>
@@ -44,22 +65,33 @@
   <div class="app-shell">
     <div class="header">
       <h1>CardioFit & Care</h1>
-      <p>Low-Impact Exercise, Strength & RPE Tracking</p>
+      <p>Heart-Safe Exercise, Strength & RPE Tracking</p>
     </div>
+
+    <!-- In-App Toast Banner -->
+    <div id="toastBanner" class="toast toast-info"></div>
 
     <!-- Login View -->
     <div id="loginScreen" class="card">
       <h2>Sign In to Your Care Log</h2>
-      <p style="font-size: 0.82rem; color: #64748b; margin-top: 0;">Enter your profile details to access your pacing timer and health logs.</p>
+      <p style="font-size: 0.82rem; color: #64748b; margin-top: 0;">Enter your profile details to personalize your target heart rate zone and health logs.</p>
       
       <label for="loginName">Full Name</label>
       <input type="text" id="loginName" placeholder="e.g. Justyce Jackson" />
 
-      <label for="loginRole">Account Role</label>
-      <select id="loginRole">
-        <option value="Patient">Patient / Individual</option>
-        <option value="Caregiver">Caregiver</option>
-      </select>
+      <div class="two-col">
+        <div>
+          <label for="loginRole">Account Role</label>
+          <select id="loginRole">
+            <option value="Patient">Patient / Individual</option>
+            <option value="Caregiver">Caregiver</option>
+          </select>
+        </div>
+        <div>
+          <label for="loginAge">Age (For Safe HR Zone)</label>
+          <input type="number" id="loginAge" placeholder="e.g. 21" min="10" max="110" />
+        </div>
+      </div>
 
       <label for="loginEmail">Email Address</label>
       <input type="email" id="loginEmail" placeholder="e.g. name@example.com" />
@@ -145,33 +177,66 @@
           </div>
         </div>
 
-        <div class="rpe-guide">
-          <strong>RPE Scale Guide (1–10):</strong>
-          <ul>
-            <li><strong>1–2:</strong> Very Light (comfortable walk)</li>
-            <li><strong>3–4:</strong> Moderate (conversational)</li>
-            <li><strong>5–6:</strong> Somewhat Hard (heavier breathing)</li>
-            <li><strong>7–8:</strong> Hard (vigorous effort)</li>
-            <li><strong>9–10:</strong> Very Hard / Max Effort</li>
-          </ul>
+        <!-- Talk Test Interactive RPE Selector -->
+        <label>How Hard Does It Feel? (Tap RPE 1–10)</label>
+        <input type="hidden" id="rpe" value="4" />
+        <div class="rpe-grid" id="rpeButtons">
+          <button type="button" class="rpe-btn" data-val="1" onclick="selectRpe(1)">1</button>
+          <button type="button" class="rpe-btn" data-val="2" onclick="selectRpe(2)">2</button>
+          <button type="button" class="rpe-btn" data-val="3" onclick="selectRpe(3)">3</button>
+          <button type="button" class="rpe-btn active-safe" data-val="4" onclick="selectRpe(4)">4</button>
+          <button type="button" class="rpe-btn" data-val="5" onclick="selectRpe(5)">5</button>
+          <button type="button" class="rpe-btn" data-val="6" onclick="selectRpe(6)">6</button>
+          <button type="button" class="rpe-btn" data-val="7" onclick="selectRpe(7)">7</button>
+          <button type="button" class="rpe-btn" data-val="8" onclick="selectRpe(8)">8</button>
+          <button type="button" class="rpe-btn" data-val="9" onclick="selectRpe(9)">9</button>
+          <button type="button" class="rpe-btn" data-val="10" onclick="selectRpe(10)">10</button>
+        </div>
+        <div id="rpeDescription" class="rpe-desc-box">
+          <strong>RPE 4 — Moderate (Target Safe Zone):</strong> Breathing faster than normal, but you can speak in full sentences comfortably during your activity.
         </div>
 
-        <label for="rpe">Rating of Perceived Exertion (1–10)</label>
-        <input type="number" id="rpe" placeholder="e.g. 4" min="1" max="10" />
-
+        <!-- Heart Rate & Age-Adjusted Safe Zone -->
         <label for="heartRate">Heart Rate (BPM) — Optional</label>
-        <input type="number" id="heartRate" placeholder="e.g. 110" min="40" max="220" />
+        <input type="number" id="heartRate" placeholder="e.g. 110" min="40" max="220" oninput="evaluateLiveSafety()" />
+        <div class="hr-target-bar">
+          <span id="hrZoneText">Target Safe HR Zone: 100–149 BPM</span>
+          <span style="font-size:0.7rem; opacity:0.85;">(50–75% Max HR)</span>
+        </div>
+
+        <!-- Symptom Check -->
+        <label>Any Warning Symptoms Right Now?</label>
+        <div class="symptom-row">
+          <label class="symptom-chip"><input type="checkbox" id="symDizzy" onchange="evaluateLiveSafety()" /> Dizzy / Lightheaded</label>
+          <label class="symptom-chip"><input type="checkbox" id="symChest" onchange="evaluateLiveSafety()" /> Chest Tightness</label>
+          <label class="symptom-chip"><input type="checkbox" id="symBreath" onchange="evaluateLiveSafety()" /> Gasping / Winded</label>
+        </div>
+
+        <!-- Live Safety Status Gauge -->
+        <div id="liveSafetyBox" class="safety-live safety-safe">
+          ✅ Safe Zone: Your selected effort and vitals are within a steady, heart-safe range.
+        </div>
 
         <button type="button" onclick="logWorkout()">Log Workout Entry</button>
-
-        <div id="safetyAlert" class="alert-box">
-          ⚠️ High Exertion / Heart Rate Alert: Your logged RPE (7+) or Heart Rate (>130 BPM) is elevated. Please pause, rest, and follow your care plan if you feel dizzy or short of breath.
-        </div>
       </div>
 
-      <!-- Exertion Trend Chart -->
+      <!-- Summary Stats & Exertion Trend Chart -->
       <div class="card">
-        <h2>Exertion Trend (RPE 1–10)</h2>
+        <h2>Activity Summary & Exertion Trend</h2>
+        <div class="stats-grid">
+          <div class="stat-box">
+            <div class="stat-val" id="statSessions">0</div>
+            <div class="stat-lbl">Sessions</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-val" id="statMinutes">0</div>
+            <div class="stat-lbl">Total Mins</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-val" id="statAvgRpe">0.0</div>
+            <div class="stat-lbl">Avg RPE</div>
+          </div>
+        </div>
         <canvas id="rpeChart" width="360" height="160"></canvas>
       </div>
 
@@ -186,6 +251,67 @@
   </div>
 
   <script>
+    // Activity-Neutral Talk Test Descriptions for RPE 1-10
+    const rpeGuides = {
+      1: "<strong>RPE 1 — Rest / Minimal Effort:</strong> No noticeable strain; breathing completely normal.",
+      2: "<strong>RPE 2 — Very Light (Warm-Up Zone):</strong> Easy movement; you can sing or hold a full conversation effortlessly.",
+      3: "<strong>RPE 3 — Light-Moderate (Safe Zone):</strong> Gentle muscle or cardio engagement; speaking in full sentences is easy.",
+      4: "<strong>RPE 4 — Moderate (Target Safe Zone):</strong> Breathing faster than normal, but you can speak in full sentences comfortably.",
+      5: "<strong>RPE 5 — Steady Effort (Upper Safe Zone):</strong> Noticeable work and deeper breathing; you can still talk in complete sentences.",
+      6: "<strong>RPE 6 — Somewhat Hard (Caution Zone):</strong> Breathing heavily; you can only speak in short phrases before pausing for breath.",
+      7: "<strong>RPE 7 — Hard (High Exertion Alert):</strong> Vigorous strain; talking is uncomfortable and requires effort. Consider slowing down.",
+      8: "<strong>RPE 8 — Very Hard (Stop & Rest Zone):</strong> Intense muscle or cardio fatigue; only able to say 1–2 words at a time.",
+      9: "<strong>RPE 9 — Near Max Effort (Overexertion):</strong> Extremely winded or straining; stop and rest immediately.",
+      10: "<strong>RPE 10 — Max Effort (Unsafe Overload):</strong> Complete exhaustion; stop immediately and check in with your caregiver or doctor."
+    };
+
+    let userSafeHrCeiling = 149; // Default for age 21 (75% of 199)
+
+    // In-App Toast Notification Helper
+    let toastTimeout = null;
+    function showToast(message, type = "info") {
+      const banner = document.getElementById("toastBanner");
+      banner.textContent = message;
+      banner.className = `toast toast-${type}`;
+      banner.style.display = "block";
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        banner.style.display = "none";
+      }, 3500);
+    }
+
+    // Default Sample Data
+    const defaultWorkouts = [
+      { type: "Walking", duration: 20, weight: null, reps: null, rpe: 3, heartRate: 98, date: "Oct 20" },
+      { type: "Stationary Cycling", duration: 15, weight: null, reps: null, rpe: 4, heartRate: 108, date: "Oct 21" },
+      { type: "Dumbbells / Free Weights", duration: 15, weight: 15, reps: 12, rpe: 4, heartRate: 102, date: "Oct 22" },
+      { type: "Water Aerobics", duration: 25, weight: null, reps: null, rpe: 5, heartRate: 116, date: "Oct 23" },
+      { type: "Walking", duration: 20, weight: null, reps: null, rpe: 4, heartRate: 104, date: "Oct 24" }
+    ];
+
+    let workouts = [];
+
+    function getUserStorageKey() {
+      const user = JSON.parse(localStorage.getItem("cardiofit_user"));
+      const emailKey = user && user.email ? user.email.toLowerCase().trim() : "default";
+      return `cardiofit_logs_${emailKey}`;
+    }
+
+    function loadUserWorkouts() {
+      const key = getUserStorageKey();
+      const saved = localStorage.getItem(key);
+      workouts = saved ? JSON.parse(saved) : [...defaultWorkouts];
+    }
+
+    function updateAgeHrZone(age) {
+      const validAge = age && age >= 10 && age <= 110 ? age : 35;
+      const maxHr = 220 - validAge;
+      const lowTarget = Math.round(maxHr * 0.50);
+      const highTarget = Math.round(maxHr * 0.75);
+      userSafeHrCeiling = highTarget;
+      document.getElementById("hrZoneText").textContent = `Target Safe HR Zone: ${lowTarget}–${highTarget} BPM (Age ${validAge})`;
+    }
+
     // User Session Logic
     function checkAuth() {
       const user = JSON.parse(localStorage.getItem("cardiofit_user"));
@@ -193,6 +319,9 @@
         document.getElementById("loginScreen").style.display = "none";
         document.getElementById("appDashboard").style.display = "block";
         document.getElementById("welcomeUser").textContent = `${user.name} (${user.role})`;
+        updateAgeHrZone(user.age);
+        loadUserWorkouts();
+        selectRpe(4);
         saveAndRender();
       } else {
         document.getElementById("loginScreen").style.display = "block";
@@ -203,22 +332,70 @@
     function handleLogin() {
       const name = document.getElementById("loginName").value.trim();
       const role = document.getElementById("loginRole").value;
+      const ageVal = parseInt(document.getElementById("loginAge").value, 10);
+      const age = ageVal && ageVal >= 10 && ageVal <= 110 ? ageVal : 35;
       const email = document.getElementById("loginEmail").value.trim();
       const password = document.getElementById("loginPassword").value.trim();
 
       if (!name || !email || !password) {
-        alert("Please enter your name, email, and password to sign in.");
+        showToast("Please enter your name, email, and password to sign in.", "error");
         return;
       }
 
-      localStorage.setItem("cardiofit_user", JSON.stringify({ name, role, email }));
+      localStorage.setItem("cardiofit_user", JSON.stringify({ name, role, age, email }));
+      showToast(`Welcome, ${name}! Safe HR ceiling set to ${Math.round((220 - age) * 0.75)} BPM.`, "success");
       checkAuth();
     }
 
     function handleLogout() {
       stopMicroTimer();
       localStorage.removeItem("cardiofit_user");
+      showToast("Signed out securely.", "info");
       checkAuth();
+    }
+
+    // Interactive RPE Button Selector
+    function selectRpe(val) {
+      document.getElementById("rpe").value = val;
+      document.getElementById("rpeDescription").innerHTML = rpeGuides[val];
+
+      document.querySelectorAll(".rpe-btn").forEach((btn) => {
+        const btnVal = parseInt(btn.getAttribute("data-val"), 10);
+        btn.className = "rpe-btn";
+        if (btnVal === val) {
+          if (val <= 5) btn.classList.add("active-safe");
+          else if (val === 6) btn.classList.add("active-warn");
+          else btn.classList.add("active-danger");
+        }
+      });
+
+      evaluateLiveSafety();
+    }
+
+    // Live Safety Evaluator (RPE + Age-Adjusted HR + Symptoms)
+    function evaluateLiveSafety() {
+      const rpe = parseInt(document.getElementById("rpe").value, 10) || 4;
+      const hrVal = document.getElementById("heartRate").value;
+      const hr = hrVal ? parseInt(hrVal, 10) : null;
+      const hasSymptom = document.getElementById("symDizzy").checked ||
+                         document.getElementById("symChest").checked ||
+                         document.getElementById("symBreath").checked;
+
+      const box = document.getElementById("liveSafetyBox");
+
+      if (hasSymptom) {
+        box.className = "safety-live safety-danger";
+        box.innerHTML = "🛑 <strong>Stop & Rest Immediately:</strong> Warning symptoms checked. Sit down, rest, and alert your caregiver or healthcare provider.";
+      } else if (rpe >= 7 || (hr && hr > userSafeHrCeiling)) {
+        box.className = "safety-live safety-danger";
+        box.innerHTML = `⚠️ <strong>High Exertion / HR Alert:</strong> RPE (${rpe}/10) or Heart Rate (${hr ? hr + " BPM" : "elevated"}) exceeds your safe ceiling (${userSafeHrCeiling} BPM). Pause and recover before continuing.`;
+      } else if (rpe === 6 || (hr && hr > userSafeHrCeiling - 12)) {
+        box.className = "safety-live safety-caution";
+        box.innerHTML = "⚡ <strong>Caution Zone:</strong> Effort is getting vigorous (short phrases only). Pace yourself and keep breathing steady.";
+      } else {
+        box.className = "safety-live safety-safe";
+        box.innerHTML = "✅ <strong>Safe Zone:</strong> Your effort level and vitals are in a steady, heart-safe pacing range.";
+      }
     }
 
     // Custom Exercise Toggle
@@ -228,30 +405,23 @@
       customInput.style.display = select.value === "Other" ? "block" : "none";
     }
 
-    // Workout & Chart Logic
-    const defaultWorkouts = [
-      { type: "Walking", duration: 20, weight: null, reps: null, rpe: 3, heartRate: 98, date: "Oct 20" },
-      { type: "Stationary Cycling", duration: 15, weight: null, reps: null, rpe: 4, heartRate: 108, date: "Oct 21" },
-      { type: "Dumbbells / Free Weights", duration: 15, weight: 15, reps: 12, rpe: 4, heartRate: 102, date: "Oct 22" },
-      { type: "Water Aerobics", duration: 25, weight: null, reps: null, rpe: 5, heartRate: 116, date: "Oct 23" },
-      { type: "Walking", duration: 20, weight: null, reps: null, rpe: 4, heartRate: 104, date: "Oct 24" }
-    ];
-
-    let workouts = JSON.parse(localStorage.getItem("cardiofit_logs")) || defaultWorkouts;
-
     function saveAndRender() {
-      localStorage.setItem("cardiofit_logs", JSON.stringify(workouts));
+      localStorage.setItem(getUserStorageKey(), JSON.stringify(workouts));
+      updateStats();
       renderList();
       drawChart();
     }
 
-    function checkSafetyThresholds(heartRate, rpe) {
-      const alertBox = document.getElementById("safetyAlert");
-      if ((heartRate && heartRate > 130) || rpe >= 7) {
-        alertBox.style.display = "block";
-      } else {
-        alertBox.style.display = "none";
-      }
+    function updateStats() {
+      const totalSessions = workouts.length;
+      const totalMins = workouts.reduce((sum, w) => sum + (w.duration || 0), 0);
+      const avgRpe = totalSessions > 0
+        ? (workouts.reduce((sum, w) => sum + (w.rpe || 0), 0) / totalSessions).toFixed(1)
+        : "0.0";
+
+      document.getElementById("statSessions").textContent = totalSessions;
+      document.getElementById("statMinutes").textContent = totalMins;
+      document.getElementById("statAvgRpe").textContent = avgRpe;
     }
 
     function logWorkout() {
@@ -269,17 +439,15 @@
       const hrVal = document.getElementById("heartRate").value;
       const heartRate = hrVal ? parseInt(hrVal, 10) : null;
 
-      if (!duration || duration <= 0 || !rpe || rpe < 1 || rpe > 10) {
-        alert("Please enter a valid duration and an RPE between 1 and 10.");
+      if (!duration || duration <= 0) {
+        showToast("Please enter a valid duration in minutes.", "error");
         return;
       }
 
       if (heartRate && (heartRate < 40 || heartRate > 220)) {
-        alert("Please enter a realistic heart rate between 40 and 220 BPM.");
+        showToast("Please enter a heart rate between 40 and 220 BPM.", "error");
         return;
       }
-
-      checkSafetyThresholds(heartRate, rpe);
 
       const today = new Date().toLocaleDateString("en-US", { month: "short", day: "numeric" });
       workouts.push({ type, duration, weight, reps, rpe, heartRate, date: today });
@@ -288,20 +456,35 @@
       document.getElementById("duration").value = "";
       document.getElementById("weightLbs").value = "";
       document.getElementById("reps").value = "";
-      document.getElementById("rpe").value = "";
       document.getElementById("heartRate").value = "";
+      document.getElementById("symDizzy").checked = false;
+      document.getElementById("symChest").checked = false;
+      document.getElementById("symBreath").checked = false;
+      selectRpe(4);
       saveAndRender();
+      showToast(`${type} logged (${duration} mins, RPE ${rpe})!`, "success");
+    }
+
+    function deleteWorkout(actualIndex) {
+      workouts.splice(actualIndex, 1);
+      saveAndRender();
+      showToast("Workout entry removed.", "info");
     }
 
     function clearWorkouts() {
       workouts = [...defaultWorkouts];
-      document.getElementById("safetyAlert").style.display = "none";
       saveAndRender();
+      showToast("Sample data restored for this profile.", "info");
     }
 
     function renderList() {
       const list = document.getElementById("workoutList");
-      list.innerHTML = workouts.slice().reverse().map(w => {
+      if (workouts.length === 0) {
+        list.innerHTML = `<p style="color:#64748b;font-size:0.84rem;text-align:center;">No workouts logged yet. Add one above!</p>`;
+        return;
+      }
+
+      list.innerHTML = workouts.map((w, idx) => ({ w, idx })).reverse().map(({ w, idx }) => {
         const weightPart = w.weight ? ` • ${w.weight} lbs` : "";
         const repsPart = w.reps ? ` (${w.reps} reps)` : "";
         const hrPart = w.heartRate ? ` • ${w.heartRate} BPM` : "";
@@ -311,7 +494,10 @@
               <strong>${w.type}</strong><br/>
               <span style="color:#64748b;font-size:0.78rem;">${w.date} • ${w.duration} mins${weightPart}${repsPart}${hrPart}</span>
             </div>
-            <span class="badge">RPE ${w.rpe}/10</span>
+            <div class="item-actions">
+              <span class="badge">RPE ${w.rpe}/10</span>
+              <button type="button" class="btn-del" title="Delete entry" onclick="deleteWorkout(${idx})">×</button>
+            </div>
           </div>
         `;
       }).join("");
@@ -381,6 +567,7 @@
       remainingSeconds = minutes * 60;
       document.getElementById("duration").value = minutes;
       updateTimerDisplay();
+      showToast(`${minutes}-minute pacing timer started.`, "info");
 
       timerInterval = setInterval(() => {
         if (remainingSeconds > 0) {
@@ -388,7 +575,7 @@
           updateTimerDisplay();
         } else {
           clearInterval(timerInterval);
-          alert(`${activeSessionMinutes}-minute session complete! Remember to log your workout and RPE.`);
+          showToast(`${activeSessionMinutes}-minute session complete! Check your Talk Test RPE and log below.`, "success");
         }
       }, 1000);
     }
@@ -396,7 +583,7 @@
     function startCustomTimer() {
       const customVal = parseInt(document.getElementById("customMinutes").value, 10);
       if (!customVal || customVal < 1 || customVal > 120) {
-        alert("Please enter a custom time between 1 and 120 minutes.");
+        showToast("Please enter a custom time between 1 and 120 minutes.", "error");
         return;
       }
       startMicroTimer(customVal);
@@ -404,12 +591,13 @@
 
     function stopMicroTimer() {
       clearInterval(timerInterval);
+      showToast("Timer paused.", "info");
     }
 
     // Summary Export
     function shareSummary() {
       const user = JSON.parse(localStorage.getItem("cardiofit_user"));
-      let report = `CardioFit & Care — Activity Summary${user ? ` (${user.name} - ${user.role})` : ""}\n\n`;
+      let report = `CardioFit & Care — Activity Summary${user ? ` (${user.name} - ${user.role}, Safe HR Ceiling: ${userSafeHrCeiling} BPM)` : ""}\n\n`;
       workouts.forEach((item) => {
         const weightStr = item.weight ? ` | Weight: ${item.weight} lbs` : "";
         const repsStr = item.reps ? ` (${item.reps} reps)` : "";
@@ -424,9 +612,9 @@
         }).catch(() => {});
       } else if (navigator.clipboard) {
         navigator.clipboard.writeText(report);
-        alert("Workout summary copied to clipboard! You can now paste it for your doctor or caregiver.");
+        showToast("Workout summary copied to clipboard!", "success");
       } else {
-        alert(report);
+        showToast("Summary ready to share.", "info");
       }
     }
 
